@@ -1,10 +1,40 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'Chivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-dark-red: #980404;
+    --color-crimson-red: #491921;
+
+    --width-nav-logo: 2.756rem;
+    --height-nav-logo: 7.275rem;
+    --min-height-landing-panel: calc(100vh - 9.025rem);
+}
+
+/*
+ * Tailwind v4 defaults borders to `currentColor`; v3 used gray-200.
+ * Keep the v3 look so existing `border` utilities don't change color.
+ */
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}
 
 @layer components {
     .contentBlock a {
-        @apply text-dark-red;
-        @apply underline;
+        @apply text-dark-red underline;
     }
 }

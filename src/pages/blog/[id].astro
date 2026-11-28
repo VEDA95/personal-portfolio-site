@@ -1,23 +1,29 @@
 ---
 import { Image } from 'astro:assets';
 import Layout from '../../layouts/blog.astro';
-import Block from '../../components/block.astro';
-import { fetchBlogPost } from '../../data/blog';
+import RichText from '../../components/richText/index.astro';
+import { fetchBlogPost, isPostCategory, POST_CATEGORIES } from '../../data/blog';
+import { mediaUrl, populated } from '../../data/payload';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft } from '@fortawesome/pro-regular-svg-icons';
-import type { Post as PostsItem } from '../../data/types/blog';
 
-const { id } = Astro.params;
-const category: string | null = Astro.url.searchParams.get('category');
-const data: PostsItem = await fetchBlogPost(id as string);
-const back_to_category_page: boolean = category === 'after-hours' || category === 'software-and-tech';
-let category_formatted: string = '';
+// `id` is the post slug. Old Directus UUID links redirect to the slug.
+const { id = '' } = Astro.params;
+const result = await fetchBlogPost(id);
 
-if(category === 'after-hours') {
-    category_formatted = 'After Hours';
-} else if(category === 'software-and-tech') {
-    category_formatted = 'Software / Tech';
+if(result == null) {
+    return new Response(null, { status: 404, statusText: 'Not found' });
 }
+if(result.matchedLegacyId && result.post.slug != null) {
+    return Astro.redirect(`/blog/${result.post.slug}${Astro.url.search}`, 301);
+}
+
+const { post } = result;
+const category: string | null = Astro.url.searchParams.get('category');
+const back_to_category_page: boolean = isPostCategory(category) && category !== 'general';
+const category_formatted: string = back_to_category_page && isPostCategory(category) ? POST_CATEGORIES[category] : '';
+const featuredImage = populated(post.featuredImage);
+const featuredImageUrl: string | null = mediaUrl(featuredImage, 'hero');
 ---
 
 <Layout title="Stefan's Corner - Blog">
@@ -29,23 +35,21 @@ if(category === 'after-hours') {
                     <span>Back to {back_to_category_page ? `the ${category_formatted} Page` : 'Blog Homepage'}</span>
                 </a>
             </div>
-            {data.postimg != null ? (
+            {featuredImage != null && featuredImageUrl != null ? (
                 <div class="flex flex-row w-full justify-center pt-16 pb-8">
                     <Image
-                        src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${data.postimg.id}`}
-                        width={data.postimg.width}
-                        height={data.postimg.height}
-                        alt={data.postimg.description ?? ''}
+                        src={featuredImageUrl}
+                        width={featuredImage.sizes?.hero?.width ?? featuredImage.width ?? 1600}
+                        height={featuredImage.sizes?.hero?.height ?? featuredImage.height ?? 900}
+                        alt={featuredImage.alt ?? ''}
                         class="aspect-auto overflow-hidden rounded-2xl w-4/5 h-4/5 md:w-2/3 md:h-2/3"
                         transition:name="blog-image-transition" />
                 </div>
             ) : null}
             <div class="flex flex-row w-full justify-center">
-                <h1 class="font-bold text-5xl md:text-6xl py-10">{data.title}</h1>
+                <h1 class="font-bold text-5xl md:text-6xl py-10">{post.title}</h1>
             </div>
-            {data.content?.blocks != null ? (
-                <Block widthClass="w-4/5 md:w-3/5" blocks={data.content.blocks} />
-            ) : null}
+            <RichText widthClass="w-4/5 md:w-3/5" content={post.content} />
         </div>
     </main>
 </Layout>

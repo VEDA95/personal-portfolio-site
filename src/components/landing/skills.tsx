@@ -1,14 +1,14 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { animated, useTrail } from '@react-spring/web';
-import { Waypoint } from 'react-waypoint';
 import { useMidState } from '../../state/container';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { far } from '@fortawesome/pro-regular-svg-icons';
 import { fab } from '@fortawesome/free-brands-svg-icons';
-import type { ReactElement, FC, MutableRefObject } from 'react';
+import type { ReactElement, FC, RefObject } from 'react';
 import type { IconName } from '@fortawesome/fontawesome-svg-core';
-import type { Skills } from '../../data/types/skills';
+import type { Skill } from '../../data/payload';
+import useInView from '../../hooks/useInView';
 
 export interface SkillPanelProps {
     name: string;
@@ -20,7 +20,7 @@ export interface SkillPanelProps {
 }
 
 export interface SkillSectionProps {
-    data: Skills;
+    data: Array<Skill>;
 }
 
 library.add(far, fab);
@@ -55,8 +55,7 @@ export function SkillPanel({icon, name, description, style = {}}: SkillPanelProp
 
 
 export default function SkillsSection({ data }: SkillSectionProps): ReactElement<FC> {
-    const sectionRef: MutableRefObject<any> = useRef(null);
-    const panelTimerRef: MutableRefObject<any> = useRef(null);
+    const panelTimerRef: RefObject<any> = useRef(null);
     const setLocation = useMidState((state) => state.setLocation);
     const [panelSpringTrail, panelApi] = useTrail(data.length ?? 0, {
         transform: 'scale(0.95)',
@@ -71,6 +70,7 @@ export default function SkillsSection({ data }: SkillSectionProps): ReactElement
             });
         }, 1000);
     }, []);
+    const sectionRef = useInView<HTMLElement>(handleEnter);
 
     useEffect(() => {
         if(sectionRef.current != null) {
@@ -84,17 +84,15 @@ export default function SkillsSection({ data }: SkillSectionProps): ReactElement
     }, []);
 
     return (
-        <Waypoint onEnter={handleEnter}>
-            <section ref={sectionRef} className="flex flex-col snap-start md:snap-end mt-32 w-full min-h-landing-panel bg-crimson-red px-6 md:px-8">
-                <div className="flex flex-row w-full pt-40 md:pt-16">
-                    <h1 className="text-6xl font-bold">Skills</h1>
-                </div>
-                <div className="flex flex-col w-full items-center py-20 md:py-24">
-                    <ul className="grid w-full grid-cols-[repeat(2,_50%)] md:grid-cols-[repeat(auto-fit,_15rem)] auto-rows-[15rem] gap-4 justify-center">
-                        {panelSpringTrail.map((panelStyle, index) => <SkillPanel key={`panel-${index + 1}`} icon={data[index].icon} name={data[index].name ?? ''} description={data[index].shortdescription ?? ''} style={panelStyle} />)}
-                    </ul>
-                </div>
-            </section>
-        </Waypoint>
+        <section ref={sectionRef} className="flex flex-col snap-start md:snap-end mt-32 w-full min-h-landing-panel bg-crimson-red px-6 md:px-8">
+            <div className="flex flex-row w-full pt-40 md:pt-16">
+                <h1 className="text-6xl font-bold">Skills</h1>
+            </div>
+            <div className="flex flex-col w-full items-center py-20 md:py-24">
+                <ul className="grid w-full grid-cols-[repeat(2,_50%)] md:grid-cols-[repeat(auto-fit,_15rem)] auto-rows-[15rem] gap-4 justify-center">
+                    {panelSpringTrail.map((panelStyle, index) => <SkillPanel key={`panel-${index + 1}`} icon={data[index].icon ?? null} name={data[index].name ?? ''} description={data[index].shortDescription ?? ''} style={panelStyle} />)}
+                </ul>
+            </div>
+        </section>
     );
 }

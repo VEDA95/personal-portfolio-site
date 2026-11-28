@@ -1,16 +1,17 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { animated, useSpring } from '@react-spring/web';
-import { Waypoint } from 'react-waypoint';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { far } from '@fortawesome/pro-regular-svg-icons';
 import { fab } from '@fortawesome/free-brands-svg-icons';
 import classNames from 'classnames';
-import type { ReactElement, FC, MutableRefObject } from 'react';
+import type { ReactElement, FC, RefObject } from 'react';
 import type { IconName } from '@fortawesome/fontawesome-svg-core';
+import type { Skill } from '../data/payload';
+import useInView from '../hooks/useInView';
 
 export interface SkillProps {
-    skills: Array<any>;
+    skills: Array<Skill>;
 }
 
 export interface IGenericObject {
@@ -63,8 +64,8 @@ export function SkillPanel({ style, heading, icon, alignContent, content }: Skil
 }
 
 export default function SkillComponent({ skills }: SkillProps): ReactElement<FC> {
-    const leftTimerRef: MutableRefObject<any> = useRef(null);
-    const rightTimerRef: MutableRefObject<any> = useRef(null);
+    const leftTimerRef: RefObject<any> = useRef(null);
+    const rightTimerRef: RefObject<any> = useRef(null);
     const [leftSpringStyles, leftApi] = useSpring({
         opacity: 0,
         translateX: '-5rem',
@@ -89,6 +90,7 @@ export default function SkillComponent({ skills }: SkillProps): ReactElement<FC>
             });
         }, 500);
     }, []);
+    const inViewRef = useInView<HTMLDivElement>(handleEnter);
 
     useEffect(() => {
         return () => {
@@ -98,31 +100,29 @@ export default function SkillComponent({ skills }: SkillProps): ReactElement<FC>
     }, []);
 
     return (
-        <Waypoint onEnter={handleEnter}>
-            <div className="flex flex-col w-full px-6 md:px-12 pt-48 md:pt-60">
-                {skills.map((item: any, index: number): ReactElement<FC> => {
-                    const isEven: boolean = index % 2 === 0;
-                    const keyIndex: number = index + 1;
-                    const panelStyles: IGenericObject = isEven ? leftSpringStyles : righttSpringStyles;
-                    const alignment: 'left' | 'right' = isEven ? 'left' : 'right';
-                    const containerClasses: string = classNames('flex flex-row w-full', {
-                        'justify-start': isEven,
-                        'justify-end': !isEven
-                    });
+        <div ref={inViewRef} className="flex flex-col w-full px-6 md:px-12 pt-48 md:pt-60">
+            {skills.map((item: Skill, index: number): ReactElement<FC> => {
+                const isEven: boolean = index % 2 === 0;
+                const keyIndex: number = index + 1;
+                const panelStyles: IGenericObject = isEven ? leftSpringStyles : righttSpringStyles;
+                const alignment: 'left' | 'right' = isEven ? 'left' : 'right';
+                const containerClasses: string = classNames('flex flex-row w-full', {
+                    'justify-start': isEven,
+                    'justify-end': !isEven
+                });
 
-                    return (
-                        <div key={`panel-container-${keyIndex}`} className={containerClasses}>
-                            <SkillPanel
-                                key={`panel-${keyIndex}`}
-                                style={panelStyles}
-                                alignContent={alignment}
-                                heading={item.name}
-                                icon={item.icon}
-                                content={item.longdescription} />
-                        </div>
-                    );
-                })}
-            </div>
-        </Waypoint>
+                return (
+                    <div key={`panel-container-${keyIndex}`} className={containerClasses}>
+                        <SkillPanel
+                            key={`panel-${keyIndex}`}
+                            style={panelStyles}
+                            alignContent={alignment}
+                            heading={item.name}
+                            icon={item.icon ?? null}
+                            content={item.longDescription ?? null} />
+                    </div>
+                );
+            })}
+        </div>
     );
 }

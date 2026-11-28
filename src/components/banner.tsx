@@ -1,20 +1,21 @@
 import { useCallback, Fragment } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useBannerState } from '../state/banner';
 import classNames from 'classnames';
-import { Transition } from '@headlessui/react';
+import { Transition, TransitionChild } from '@headlessui/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/pro-regular-svg-icons';
 import type { ReactElement, FC } from 'react';
 
 export default function Banner(): ReactElement<FC> {
-	const [message, open, bannerType, setOpen, clearMessage, clearType] = useBannerState((state) => [
+	const [message, open, bannerType, setOpen, clearMessage, clearType] = useBannerState(useShallow((state) => [
 		state.message,
 		state.open,
 		state.type,
 		state.setOpen,
 		state.clearMessage,
 		state.clearType
-	]);
+	]));
 	const handleClick = useCallback((): void => {
 		setOpen(false);
 		clearMessage();
@@ -27,7 +28,7 @@ export default function Banner(): ReactElement<FC> {
 	return (
 		<Transition show={open} as={Fragment}>
 			<div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center px-6 pb-5 lg:px-8 h-14">
-				<Transition.Child
+				<TransitionChild
 					as={Fragment}
 					enter="transition duration-300"
 					enterFrom="transform-gpu opacity-0 -translate-y-3"
@@ -42,7 +43,7 @@ export default function Banner(): ReactElement<FC> {
 							<FontAwesomeIcon icon={faXmark} className="h-5 w-5 hover:text-neutral-300" />
 						</button>
 					</div>
-				</Transition.Child>
+				</TransitionChild>
 			</div>
 		</Transition>
 	);

@@ -1,0 +1,160 @@
+---
+import { Image } from 'astro:assets';
+import classNames from 'classnames';
+import { mediaUrl, populated } from '../../data/payload';
+import { TEXT_FORMAT } from '../../data/richText';
+import type { Media } from '../../data/payload';
+import type { LexicalNode } from '../../data/richText';
+
+export interface Props {
+    nodes: Array<LexicalNode>;
+    /** Nesting depth for lists. */
+    listDepth?: number;
+}
+
+const { nodes, listDepth = 0 } = Astro.props;
+
+const alignClass = (node: LexicalNode): string => classNames({
+    'text-center': node.format === 'center',
+    'text-right': node.format === 'right' || node.format === 'end',
+    'text-justify': node.format === 'justify'
+});
+
+const headingSize: Record<string, string> = {
+    h1: 'text-4xl md:text-6xl',
+    h2: 'text-3xl md:text-5xl',
+    h3: 'text-2xl md:text-4xl',
+    h4: 'text-xl md:text-3xl',
+    h5: 'text-lg md:text-2xl',
+    h6: 'md:text-xl'
+};
+
+const has = (format: unknown, flag: number): boolean => typeof format === 'number' && (format & flag) !== 0;
+
+interface LinkFields {
+    url?: string;
+    newTab?: boolean;
+    linkType?: string;
+    doc?: { relationTo?: string; value?: { slug?: string } | string };
+}
+
+function linkHref(fields: LinkFields | undefined): string {
+    if(fields == null) return '#';
+    if(fields.linkType === 'internal' && fields.doc != null && typeof fields.doc.value === 'object') {
+        const base: string = fields.doc.relationTo === 'posts' ? '/blog' : `/${fields.doc.relationTo ?? ''}`;
+        return `${base}/${fields.doc.value.slug ?? ''}`;
+    }
+    return fields.url ?? '#';
+}
+---
+
+{nodes.map((node: LexicalNode) => {
+    switch(node.type) {
+        case 'text': {
+            const text: string = String(node.text ?? '');
+            const format: unknown = node.format;
+            let content: any = text;
+            if(has(format, TEXT_FORMAT.code)) content = <code class="px-1 rounded bg-neutral-700">{content}</code>;
+            if(has(format, TEXT_FORMAT.bold)) content = <strong>{content}</strong>;
+            if(has(format, TEXT_FORMAT.italic)) content = <em>{content}</em>;
+            if(has(format, TEXT_FORMAT.underline)) content = <u>{content}</u>;
+            if(has(format, TEXT_FORMAT.strikethrough)) content = <s>{content}</s>;
+            if(has(format, TEXT_FORMAT.subscript)) content = <sub>{content}</sub>;
+            if(has(format, TEXT_FORMAT.superscript)) content = <sup>{content}</sup>;
+            return content;
+        }
+
+        case 'linebreak':
+            return <br />;
+
+        case 'tab':
+            return '\t';
+
+        case 'link':
+        case 'autolink': {
+            const fields = node.fields as LinkFields | undefined;
+            return (
+                <a href={linkHref(fields)} target={fields?.newTab ? '_blank' : undefined} rel={fields?.newTab ? 'noopener noreferrer' : undefined}>
+                    <Astro.self nodes={node.children ?? []} />
+                </a>
+            );
+        }
+
+        case 'heading': {
+            const tag: string = typeof node.tag === 'string' && /^h[1-6]$/.test(node.tag) ? node.tag : 'h2';
+            const Tag: any = tag;
+            return (
+                <Tag class={classNames('font-bold pb-10 overflow-hidden', headingSize[tag], alignClass(node))}>
+                    <Astro.self nodes={node.children ?? []} />
+                </Tag>
+            );
+        }
+
+        case 'paragraph':
+            return (
+                <p class={classNames('pb-5', alignClass(node))}>
+                    <Astro.self nodes={node.children ?? []} />
+                </p>
+            );
+
+        case 'quote':
+            return (
+                <blockquote class={classNames('p-4 mb-4 border-l-4 border-neutral-700 bg-crimson-red rounded-lg', alignClass(node))}>
+                    <p class="text-xl italic font-medium leading-relaxed">
+                        <Astro.self nodes={node.children ?? []} />
+                    </p>
+                </blockquote>
+            );
+
+        case 'list': {
+            const ordered: boolean = node.listType === 'number';
+            const listClass: string = classNames(ordered ? 'list-decimal' : 'list-disc', 'ml-5', listDepth === 0 ? 'pb-5' : 'pb-0');
+            return ordered
+                ? <ol class={listClass}><Astro.self nodes={node.children ?? []} listDepth={listDepth + 1} /></ol>
+                : <ul class={listClass}><Astro.self nodes={node.children ?? []} listDepth={listDepth + 1} /></ul>;
+        }
+
+        case 'listitem': {
+            const children: Array<LexicalNode> = node.children ?? [];
+            const onlyNestedList: boolean = children.length > 0 && children.every((child) => child.type === 'list');
+            return (
+                <li class={onlyNestedList ? 'list-none' : undefined}>
+                    <Astro.self nodes={children} listDepth={listDepth} />
+                </li>
+            );
+        }
+
+        case 'horizontalrule':
+            return <hr class="my-8 border-neutral-600" />;
+
+        case 'upload': {
+            const media: Media | null = populated(node.value as Media | string | null);
+            const src: string | null = mediaUrl(media, 'hero');
+            if(media == null || src == null) return null;
+            const width: number = media.sizes?.hero?.width ?? media.width ?? 1600;
+            const height: number = media.sizes?.hero?.height ?? media.height ?? 900;
+            return (
+                <div class="flex flex-row w-full justify-center my-16">
+                    <Image src={src}
+                        alt={media.alt ?? ''}
+                        width={width}
+                        height={height}
+                        class="aspect-auto rounded-2xl overflow-hidden w-4/5 h-4/5 md:w-1/2 md:h-1/2" />
+                </div>
+            );
+        }
+
+        case 'block': {
+            const fields = (node.fields ?? {}) as { blockType?: string; code?: string; language?: string };
+            if(fields.blockType === 'Code') {
+                return (
+                    <code class="block whitespace-pre overflow-x-auto p-4 mb-5 bg-neutral-700 border border-solid border-neutral-500 rounded-lg" data-language={fields.language}>{fields.code ?? ''}</code>
+                );
+            }
+            return null;
+        }
+
+        default:
+            return node.children != null ? <Astro.self nodes={node.children} listDepth={listDepth} /> : null;
+    }
+})}

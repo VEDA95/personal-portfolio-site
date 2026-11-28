@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useState, useEffect } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
+import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
+import { useShallow } from 'zustand/react/shallow';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import classNames from 'classnames';
@@ -12,7 +13,7 @@ interface NavProps {
 }
 
 export function NavBar({navLinkList, siteIcon}: NavProps): ReactElement<FC> {
-	const [sticky, setOffCanvas] = useNavState((state) => [state.sticky, state.setOffCanvas]);
+	const [sticky, setOffCanvas] = useNavState(useShallow((state) => [state.sticky, state.setOffCanvas]));
     const [hasMounted, setHasMounted] = useState<boolean>(false);
 	const handleClick = useCallback(() => setOffCanvas(true), []);
     const navClasses: string = classNames({
@@ -46,13 +47,13 @@ export function NavBar({navLinkList, siteIcon}: NavProps): ReactElement<FC> {
 }
 
 export function PrimaryOffCanvasMenu({siteIcon, navLinkList}: NavProps): ReactElement<FC> {
-	const [offCanvas, setOffCanvas] = useNavState((state) => [state.offCanvas, state.setOffCanvas]);
+	const [offCanvas, setOffCanvas] = useNavState(useShallow((state) => [state.offCanvas, state.setOffCanvas]));
 	const handleClick = useCallback(() => setOffCanvas(false), []);
 
 	return (
-		<Transition.Root show={offCanvas} as={Fragment}>
+		<Transition show={offCanvas} as={Fragment}>
 			<Dialog as="div" className="md:hidden" onClose={setOffCanvas}>
-				<Transition.Child
+				<TransitionChild
                         as={Fragment}
                         enter="transition transform transform-gpu duration-200"
                         enterFrom="opacity-0 scale-50"
@@ -60,7 +61,7 @@ export function PrimaryOffCanvasMenu({siteIcon, navLinkList}: NavProps): ReactEl
                         leave="transition transform transform-gpu duration-400"
                         leaveFrom="opacity-100 scale-100"
                         leaveTo="opacity-0 scale-50">
-					<Dialog.Panel className="fixed inset-0 z-30 w-full overflow-y-auto px-6 py-6 bg-neutral-800 text-neutral-200">
+					<DialogPanel className="fixed inset-0 z-30 w-full overflow-y-auto px-6 py-6 bg-neutral-800 text-neutral-200">
 						<div className="flex items-center justify-between">
                             <a href="/" className="p-1.5">
                                 <span className="sr-only">Stefan's Corner</span>
@@ -76,21 +77,21 @@ export function PrimaryOffCanvasMenu({siteIcon, navLinkList}: NavProps): ReactEl
                                 {navLinkList}
 							</div>
 						</div>
-					</Dialog.Panel>
-				</Transition.Child>
+					</DialogPanel>
+				</TransitionChild>
 			</Dialog>
-		</Transition.Root>
+		</Transition>
 	);
 }
 
 export function SecondaryOffCanvasMenu({ siteIcon, navLinkList }: NavProps): ReactElement<FC> {
-    const [offCanvas, setOffCanvas] = useNavState((state) => [state.offCanvas, state.setOffCanvas]);
+    const [offCanvas, setOffCanvas] = useNavState(useShallow((state) => [state.offCanvas, state.setOffCanvas]));
 	const handleClick = useCallback(() => setOffCanvas(false), []);
 
     return (
-        <Transition.Root show={offCanvas} as={Fragment}>
+        <Transition show={offCanvas} as={Fragment}>
 			<Dialog as="div" className="md:hidden" onClose={setOffCanvas}>
-                <Transition.Child
+                <TransitionChild
                         as={Fragment}
                         enter="ease-in-out duration-500"
                         enterFrom="opacity-0"
@@ -98,12 +99,12 @@ export function SecondaryOffCanvasMenu({ siteIcon, navLinkList }: NavProps): Rea
                         leave="ease-in-out duration-500"
                         leaveFrom="opacity-100"
                         leaveTo="opacity-0">
-                        <div className="block fixed inset-0 bg-neutral-500 bg-opacity-75 transition-opacity" onClick={handleClick} />
-                </Transition.Child>
+                        <div className="block fixed inset-0 bg-neutral-500/75 transition-opacity" onClick={handleClick} />
+                </TransitionChild>
                 <div className="fixed inset-0 overflow-hidden z-30">
                     <div className="absolute inset-0 overflow-hidden">
                         <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                            <Transition.Child
+                            <TransitionChild
                                     as={Fragment}
                                     enter="transform transform-gpu transition ease-in-out duration-500 sm:duration-500"
                                     enterFrom="translate-x-full"
@@ -111,7 +112,7 @@ export function SecondaryOffCanvasMenu({ siteIcon, navLinkList }: NavProps): Rea
                                     leave="transform tansform-gpu transition ease-in-out duration-500 sm:duration-500"
                                     leaveFrom="translate-x-0"
                                     leaveTo="translate-x-full">
-                                <Dialog.Panel className="pointer-events-auto w-screen max-w-md bg-neutral-700 text-neutral-200">
+                                <DialogPanel className="pointer-events-auto w-screen max-w-md bg-neutral-700 text-neutral-200">
                                     <div className="flex items-center justify-between p-4">
                                         <a href="/" className="-m-1.5 p-1.5">
                                         <span className="sr-only">Stefan's Corner</span>
@@ -127,12 +128,12 @@ export function SecondaryOffCanvasMenu({ siteIcon, navLinkList }: NavProps): Rea
                                             {navLinkList}
                                         </div>
                                     </div>
-                                </Dialog.Panel>
-                            </Transition.Child>
+                                </DialogPanel>
+                            </TransitionChild>
                         </div>
                     </div>
                 </div>
 			</Dialog>
-		</Transition.Root>
+		</Transition>
     );
 }

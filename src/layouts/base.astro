@@ -1,5 +1,5 @@
 ---
-import { ViewTransitions } from 'astro:transitions';
+import { ClientRouter } from 'astro:transitions';
 import { config } from '@fortawesome/fontawesome-svg-core';
 import LandingPageContainer from '../components/landing/container';
 import BaseBody from './base_body.astro';
@@ -34,7 +34,7 @@ const { title, landingPage = false } = Astro.props;
 		<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@300;400;700&display=swap" rel="stylesheet" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
-		<ViewTransitions />
+		<ClientRouter />
 	</head>
 	<body class="grid grid-cols-1 grid-rows-[auto_auto_2fr] bg-neutral-800 text-neutral-200 font-sans">
 		{landingPage ? (

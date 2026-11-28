@@ -4,12 +4,12 @@ import { Canvas, useFrame} from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import fragmentShader from './shaders/fragment';
 import vertexShader from './shaders/vertex';
-import type { ReactElement, FC, MutableRefObject } from 'react';
+import type { ReactElement, FC, RefObject } from 'react';
 import type { ParticleProps } from '../types';
 
 function ParticleWaveAnimation(): ReactElement<FC> {
-	const particles: MutableRefObject<any> = useRef(null);
-	const count: MutableRefObject<number> = useRef(0);
+	const particles: RefObject<any> = useRef(null);
+	const count: RefObject<number> = useRef(0);
 	const AMOUNTX: number = 90;
 	const AMOUNTY: number = 90;
 	const SEPERATION: number = 50;
@@ -44,7 +44,6 @@ function ParticleWaveAnimation(): ReactElement<FC> {
 	useFrame(({ gl }) => {
 		if (count.current === 0) {
 			gl.setPixelRatio(window.devicePixelRatio);
-			gl.useLegacyLights = false;
 		}
 
 		const particlePositions: Float32Array = particles.current.geometry.attributes.position.array;
@@ -70,8 +69,8 @@ function ParticleWaveAnimation(): ReactElement<FC> {
 	return (
 		<points ref={particles}>
 			<bufferGeometry attach="geometry">
-				<bufferAttribute attach="attributes-position" count={initPositions.length / 3} array={initPositions} itemSize={3} />
-				<bufferAttribute attach="attributes-scale" count={initScales.length} array={initScales} itemSize={1} />
+				<bufferAttribute attach="attributes-position" args={[initPositions, 3]} />
+				<bufferAttribute attach="attributes-scale" args={[initScales, 1]} />
 			</bufferGeometry>
 			<shaderMaterial
                 attach="material"

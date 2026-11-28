@@ -1,7 +1,8 @@
 /// <reference types="astro/client" />
 
 interface ImportMetaEnv {
-    readonly PUBLIC_DIRECTUS_URL: string;
+    /** Payload CMS base URL, e.g. https://api.stefanscorner.dev */
+    readonly PUBLIC_PAYLOAD_URL: string;
     readonly AKISMET_BLOG_URL: string;
     readonly AKISMET_API_KEY: string;
     readonly GMAIL_USER_NAME: string;

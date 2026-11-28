@@ -1,0 +1,20 @@
+---
+import classNames from 'classnames';
+import Nodes from './nodes.astro';
+import { isLexicalDocument } from '../../data/richText';
+
+export interface Props {
+    /** Payload Lexical rich text value. */
+    content: unknown;
+    widthClass?: string;
+}
+
+const { content, widthClass = 'w-full' } = Astro.props;
+const containerClasses: string = classNames('flex flex-col contentBlock', widthClass);
+---
+
+{isLexicalDocument(content) ? (
+    <div class={containerClasses}>
+        <Nodes nodes={content.root.children} />
+    </div>
+) : null}

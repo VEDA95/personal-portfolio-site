@@ -1,41 +1,55 @@
-import client from './directus';
-import { readItem, readItems } from '@directus/sdk';
-import type { Posts, Post } from './types/blog';
+import { cmsFetch } from './payload';
+import type { PaginatedDocs, Post } from './payload';
 
-const blogFields: Array<string> = ['*', 'postimg.*'];
+export const POST_CATEGORIES = {
+    'general': 'General',
+    'software-and-tech': 'Software / Tech',
+    'after-hours': 'After Hours'
+} as const satisfies Record<Post['category'], string>;
 
-export async function fetchBlogPosts(): Promise<Posts> {
-    return await client.request(readItems('posts', {
-        fields: blogFields,
-        filter: {
-            status: {
-                _eq: 'published'
-            }
-        }
-    })) as Posts;
+export type PostCategory = keyof typeof POST_CATEGORIES;
+
+export const isPostCategory = (value: string | null | undefined): value is PostCategory =>
+    value != null && Object.hasOwn(POST_CATEGORIES, value);
+
+const published = { _status: { equals: 'published' } };
+
+export async function fetchBlogPosts(): Promise<Array<Post>> {
+    const result = await cmsFetch<PaginatedDocs<Post>>('/posts', {
+        where: published,
+        sort: '-createdAt',
+        depth: 1,
+        limit: 100
+    });
+
+    return result?.docs ?? [];
 }
 
-export async function fetchBlogPost(id: string): Promise<Post> {
-    return await client.request(readItem('posts', id, {
-        fields: blogFields,
-        filter: {
-            status: {
-                _eq: 'published'
-            }
-        }
-    })) as Post;
+export async function fetchBlogPostsByCategory(category: PostCategory): Promise<Array<Post>> {
+    const result = await cmsFetch<PaginatedDocs<Post>>('/posts', {
+        where: { and: [published, { category: { equals: category } }] },
+        sort: '-createdAt',
+        depth: 1,
+        limit: 100
+    });
+
+    return result?.docs ?? [];
 }
 
-export async function fetchBlogPostsByCategory(category: string): Promise<Posts> {
-    return await client.request(readItems('posts', {
-        fields: blogFields,
-        filter: {
-            status: {
-                _eq: 'published'
-            },
-            category: {
-                _eq: category
-            }
-        }
-    })) as Posts;
+/** Find a published post by slug, falling back to its legacy Directus ID (for old links). */
+export async function fetchBlogPost(slugOrLegacyId: string): Promise<{ post: Post; matchedLegacyId: boolean } | null> {
+    const result = await cmsFetch<PaginatedDocs<Post>>('/posts', {
+        where: {
+            and: [
+                published,
+                { or: [{ slug: { equals: slugOrLegacyId } }, { legacyId: { equals: slugOrLegacyId } }] }
+            ]
+        },
+        depth: 1,
+        limit: 1
+    });
+    const post: Post | undefined = result?.docs[0];
+    if(post == null) return null;
+
+    return { post, matchedLegacyId: post.slug !== slugOrLegacyId };
 }

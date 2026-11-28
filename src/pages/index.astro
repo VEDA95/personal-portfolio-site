@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/base.astro';
+import RichText from '../components/richText/index.astro';
 import ParticleBackground from '../components/landing/background';
 import HeroSection from '../components/landing/hero';
 import AboutSection from '../components/landing/about';
@@ -7,19 +8,30 @@ import SkillsSection from '../components/landing/skills';
 import ProjectSection from '../components/landing/projects';
 import ContactSection from '../components/landing/contact';
 import UpSection from '../components/landing/up';
-import fetchLandingPageData from '../data/landing';
-import type LandingPage from '../data/types/landing';
+import { fetchLandingPageData } from '../data/pages';
+import { populated } from '../data/payload';
+import { splitLeadingHeading } from '../data/richText';
+import { toProjectCard } from '../data/cards';
+import type { Project, Skill } from '../data/payload';
 
-const data: LandingPage = await fetchLandingPageData();
+const data = await fetchLandingPageData();
+const { heading, body } = splitLeadingHeading(data?.aboutSection);
+const skills: Array<Skill> = (data?.skills ?? []).map((item) => populated(item)).filter((item): item is Skill => item != null);
+const projects = (data?.projects ?? [])
+	.map((item) => populated(item))
+	.filter((item): item is Project => item != null)
+	.map(toProjectCard);
 ---
 
 <Layout title="Stefan's Corner - Home" landingPage>
 	<main class="row-span-6 relative">
 		<ParticleBackground client:idle />
 		<HeroSection client:load />
-		<AboutSection data={data.aboutsection} client:visible />
-		<SkillsSection data={data.skills} client:load />
-		<ProjectSection data={data.projects} client:visible />
+		<AboutSection heading={heading} client:visible>
+			<RichText content={body} />
+		</AboutSection>
+		<SkillsSection data={skills} client:load />
+		<ProjectSection data={projects} client:visible />
 		<ContactSection client:visible />
 		<UpSection client:visible />
 	</main>

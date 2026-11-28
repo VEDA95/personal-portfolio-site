@@ -2,6 +2,7 @@ import simulationVertexShader from './shaders/simulationVertex';
 import simulationFragmentShader from './shaders/simulationFragment';
 import * as THREE from 'three';
 import type { DataTexture, IUniform} from 'three';
+import type { ThreeElement } from '@react-three/fiber';
 
 export interface UniformType {
     [uniform: string]: IUniform<any>;
@@ -51,5 +52,12 @@ export default class SimulationMaterial extends THREE.ShaderMaterial {
       vertexShader: simulationVertexShader,
       fragmentShader: simulationFragmentShader,
     });
+  }
+}
+
+// Registered with extend() in ./index.tsx; exposes <simulationMaterial /> to JSX.
+declare module '@react-three/fiber' {
+  interface ThreeElements {
+    simulationMaterial: ThreeElement<typeof SimulationMaterial>;
   }
 }

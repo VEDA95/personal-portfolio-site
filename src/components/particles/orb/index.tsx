@@ -5,7 +5,7 @@ import { Canvas, useFrame, extend, createPortal } from '@react-three/fiber';
 import SimulationMaterial from './simulationMaterial';
 import vertexShader from './shaders/vertex';
 import fragmentShader from './shaders/fragment';
-import type { ReactElement, FC, MutableRefObject } from 'react';
+import type { ReactElement, FC, RefObject } from 'react';
 import type { Scene, OrthographicCamera, WebGLRenderTarget, Texture } from 'three';
 import type { UniformType } from './simulationMaterial';
 import type { ParticleProps } from '../types';
@@ -15,12 +15,13 @@ extend({ SimulationMaterial: SimulationMaterial });
 
 function FBOParticles(): ReactElement<FC> {
 	const size: number = 256;
-	const points: MutableRefObject<any> = useRef();
-	const simulationMaterialRef: MutableRefObject<any> = useRef();
-	const scene: Scene = new THREE.Scene();
-	const camera: OrthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1 / Math.pow(2, 53), 1);
-	const positions: Float32Array = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]);
-	const uvs: Float32Array = new Float32Array([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0]);
+	const points: RefObject<any> = useRef<any>(null);
+	const simulationMaterialRef: RefObject<any> = useRef<any>(null);
+	// Memoized so the portal target and camera survive re-renders.
+	const scene: Scene = useMemo(() => new THREE.Scene(), []);
+	const camera: OrthographicCamera = useMemo(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 1 / Math.pow(2, 53), 1), []);
+	const positions: Float32Array = useMemo(() => new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), []);
+	const uvs: Float32Array = useMemo(() => new Float32Array([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0]), []);
 	const renderTarget: WebGLRenderTarget<Texture> = useFBO(size, size, {
 		minFilter: THREE.NearestFilter,
 		magFilter: THREE.NearestFilter,
@@ -64,15 +65,15 @@ function FBOParticles(): ReactElement<FC> {
 				<mesh>
 					<simulationMaterial ref={simulationMaterialRef} args={[size]} />
 					<bufferGeometry>
-						<bufferAttribute attach="attributes-position" count={positions.length / 3} array={positions} itemSize={3} />
-						<bufferAttribute attach="attributes-uv" count={uvs.length / 2} array={uvs} itemSize={2} />
+						<bufferAttribute attach="attributes-position" args={[positions, 3]} />
+						<bufferAttribute attach="attributes-uv" args={[uvs, 2]} />
 					</bufferGeometry>
 				</mesh>,
 				scene
 			)}
 			<points ref={points}>
 				<bufferGeometry>
-					<bufferAttribute attach="attributes-position" count={particlesPosition.length / 3} array={particlesPosition} itemSize={3} />
+					<bufferAttribute attach="attributes-position" args={[particlesPosition, 3]} />
 				</bufferGeometry>
 				<shaderMaterial
 					blending={THREE.AdditiveBlending}

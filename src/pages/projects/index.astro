@@ -1,25 +1,25 @@
 ---
 import Layout from '../../layouts/base.astro';
-import Block from '../../components/block.astro';
+import RichText from '../../components/richText/index.astro';
 import ProjectsList from '../../components/projects';
-import { fetchProjectPageData, fetchProjects } from '../../data/projects';
-import type Page from '../../data/types/page';
-import type { Projects } from '../../data/types/projects';
+import { fetchPage } from '../../data/pages';
+import { fetchProjects } from '../../data/projects';
+import { toProjectCard } from '../../data/cards';
 
-const [pageData, projects] = await Promise.allSettled<Page | Projects>([
-    fetchProjectPageData(),
+const [pageData, projects] = await Promise.all([
+    fetchPage('projectsPage'),
     fetchProjects()
-]) as [PromiseFulfilledResult<Page>, PromiseFulfilledResult<Projects>];
+]);
 ---
 
 <Layout title="Stefan's Corner - Projects">
     <main class="row-span-6 relative">
         <div class="flex flex-col w-full items-center">
             <div class="flex flex-row w-full justify-center">
-                <h1 class="font-bold text-4xl md:text-6xl py-10">{pageData.value.heading}</h1>
+                <h1 class="font-bold text-4xl md:text-6xl py-10">{pageData?.heading}</h1>
             </div>
-            <Block widthClass="w-4/5 md:w-3/5" blocks={pageData.value.content.blocks} />
-            <ProjectsList data={projects.value} client:load />
+            <RichText widthClass="w-4/5 md:w-3/5" content={pageData?.content} />
+            <ProjectsList data={projects.map(toProjectCard)} client:load />
         </div>
     </main>
 </Layout>

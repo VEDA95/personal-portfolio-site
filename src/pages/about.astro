@@ -1,19 +1,18 @@
 ---
 import Layout from '../layouts/base.astro';
-import Block from '../components/block.astro';
-import fetchAboutPageData from '../data/about';
-import type Page from '../data/types/page';
+import RichText from '../components/richText/index.astro';
+import { fetchPage } from '../data/pages';
 
-const data: Page = await fetchAboutPageData();
+const data = await fetchPage('about');
 ---
 
 <Layout title="Stefan's Corner - About">
     <main class="row-span-6 relative">
         <div class="flex flex-col w-full items-center pt-20">
             <div class="flex flex-row w-full justify-center pb-10">
-                <h1 class="font-bold text-6xl">{data.heading}</h1>
+                <h1 class="font-bold text-6xl">{data?.heading}</h1>
             </div>
-            <Block widthClass="w-4/5 md:w-3/5" blocks={data.content.blocks} />
+            <RichText widthClass="w-4/5 md:w-3/5" content={data?.content} />
         </div>
     </main>
 </Layout>

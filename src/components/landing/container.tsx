@@ -1,15 +1,16 @@
 import { useEffect, useCallback, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import useNavState from '../../state/nav';
 import { useHeroState, useMidState, useScrollToState } from '../../state/container';
-import type { ReactElement, FC, PropsWithChildren, MutableRefObject } from 'react';
+import type { ReactElement, FC, PropsWithChildren, RefObject } from 'react';
 
 
 export default function LandingPageContainer({ children }: PropsWithChildren): ReactElement<FC> {
-    const containerRef: MutableRefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
-    const [sticky, setSticky] = useNavState((state) => [state.sticky, state.setSticky]);
+    const containerRef: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
+    const [sticky, setSticky] = useNavState(useShallow((state) => [state.sticky, state.setSticky]));
     const heroLocation = useHeroState((state) => state.location);
-    const [midLocation, showAlternate, setAlternate] = useMidState((state) => [state.location, state.showAlternate, state.setAlternate]);
-    const [scrollType, clearScrollType] = useScrollToState((state) => [state.type, state.clearScrollType]);
+    const [midLocation, showAlternate, setAlternate] = useMidState(useShallow((state) => [state.location, state.showAlternate, state.setAlternate]));
+    const [scrollType, clearScrollType] = useScrollToState(useShallow((state) => [state.type, state.clearScrollType]));
     const handleScroll = useCallback(() => {
         if(heroLocation == null || midLocation == null || containerRef.current == null) return;
 

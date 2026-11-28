@@ -1,16 +1,12 @@
-import client from './directus';
-import { readSingleton, readItems } from '@directus/sdk';
-import type Page from './types/page';
-import type { Skills } from './types/skills';
+import { cmsFetch } from './payload';
+import type { PaginatedDocs, Skill } from './payload';
 
-export async function fetchSkillPageData(): Promise<Page> {
-    return await client.request(readSingleton('skillpage', {
-        fields: ['*']
-    })) as Page;
-}
+export async function fetchSkills(): Promise<Array<Skill>> {
+    const result = await cmsFetch<PaginatedDocs<Skill>>('/skills', {
+        sort: 'createdAt',
+        depth: 0,
+        limit: 100
+    });
 
-export async function fetchSkills(): Promise<Skills> {
-    return await client.request(readItems('skills', {
-        fields: ['*']
-    })) as Skills;
+    return result?.docs ?? [];
 }

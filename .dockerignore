@@ -1,11 +1,10 @@
 .docker
 .vscode
+.git
+.astro
 node_modules
-.gitignore
-src
+dist
+# .env stays in the build context: Astro inlines AKISMET_* / GMAIL_* from it at build time.
 .env.development
 LICENSE
-postcss.config.cjs
-tailwind.config.cjs
 README.md
-tsconfig.json

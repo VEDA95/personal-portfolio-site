@@ -1,37 +1,36 @@
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import { useSpring, animated } from '@react-spring/web';
-import { Waypoint } from 'react-waypoint';
 import classNames from 'classnames';
-import type { ReactElement, FC, PropsWithChildren, MutableRefObject } from 'react';
-import type { Projects, Project } from '../../data/types/projects';
-import type { Image } from '../../data/types/image';
+import type { ReactElement, FC, PropsWithChildren, RefObject } from 'react';
+import type { ProjectCard } from '../../data/cards';
+import useInView from '../../hooks/useInView';
 
 export interface ProjectItemProps extends PropsWithChildren {
-    id: string;
-    img_id: string | null;
+    slug: string;
+    imageUrl: string | null;
     heading: string;
     description?: string;
     topMargin?: boolean;
 }
 
 export interface ProjectProps {
-    data: Projects;
+    data: Array<ProjectCard>;
 }
 
 export type ViewPortQueryType = '' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
-export function ProjectItem({ id, heading, description, children, img_id, topMargin = false }: ProjectItemProps): ReactElement<FC> {
+export function ProjectItem({ slug, heading, description, children, imageUrl, topMargin = false }: ProjectItemProps): ReactElement<FC> {
     const containerClasses: string = classNames('flex flex-col bg-neutral-200 text-neutral-900 overflow-clip rounded-md transition-colors group duration-300 ease-in hover:cursor-pointer hover:bg-dark-red hover:text-neutral-200', {
         'mt-4 md:mt-10': topMargin
     });
 
     return (
         <li className={containerClasses}>
-            <a href={`/projects/${id}`} className="w-full h-full">
-                {img_id != null ? (
+            <a href={`/projects/${slug}`} className="w-full h-full">
+                {imageUrl != null ? (
                     <div className="block w-full h-60 relative">
                         <div className="block absolute inset-0 z-20 transition-opacity ease-in duration-300 bg-neutral-700 opacity-0 group-hover:opacity-75" />
-                        <img src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${img_id}`} className="w-full h-full" />
+                        <img src={imageUrl} alt={heading} loading="lazy" className="w-full h-full" />
                     </div>
                 ) : (
                     <div className="block w-full h-60 bg-neutral-500 transition-colors duration-300 group-hover:bg-neutral-700 ease-in" />
@@ -48,7 +47,7 @@ export function ProjectItem({ id, heading, description, children, img_id, topMar
 }
 
 export default function ProjectsSection({ data }: ProjectProps): ReactElement<FC> {
-    const sectionSpringRef: MutableRefObject<any> = useRef(null);
+    const sectionSpringRef: RefObject<any> = useRef(null);
     const [viewPortQuery, setViewPortQuery] = useState<ViewPortQueryType>('');
     const [sectionSpringStyle, sectionSpringApi] = useSpring({
         translateY: '5rem',
@@ -63,6 +62,7 @@ export default function ProjectsSection({ data }: ProjectProps): ReactElement<FC
             });
         }, 2000);
     }, []);
+    const inViewRef = useInView<HTMLElement>(handleEnter);
     const handleResize = useCallback((): void => {
         const { innerWidth } = window;
 
@@ -91,16 +91,15 @@ export default function ProjectsSection({ data }: ProjectProps): ReactElement<FC
             return;
         }
     }, [viewPortQuery]);
-    const [columnData1, columnData2, columnData3, columnData4] = useMemo<Array<Projects>>(() => {
-        let output1: Projects = [];
-        let output2: Projects = [];
-        let output3: Projects = [];
-        let output4: Projects = [];
+    const [columnData1, columnData2, columnData3, columnData4] = useMemo<Array<Array<ProjectCard>>>(() => {
+        let output1: Array<ProjectCard> = [];
+        let output2: Array<ProjectCard> = [];
+        let output3: Array<ProjectCard> = [];
+        let output4: Array<ProjectCard> = [];
         let index: number;
-        let item: Project;
+        let item: ProjectCard;
 
         if(viewPortQuery === 'md') {
-            console.log(viewPortQuery);
             for(index = 0; index < data.length; index++) {
                 item = {...data[index]};
 
@@ -167,60 +166,58 @@ export default function ProjectsSection({ data }: ProjectProps): ReactElement<FC
     }, []);
 
     return (
-        <Waypoint onEnter={handleEnter}>
-            <section className="flex flex-col snap-center w-full min-h-landing-panel items-center mt-32 px-6 pb-6 md:px-8 md:pb-8">
-                <div className="flex flex-row w-full pt-20 justify-center md:justify-start">
-                    <h1 className="text-6xl font-bold">Projects</h1>
-                </div>
-                <div className="flex flex-row w-full pt-16 justify-center">
-                    <animated.div className={gridClasses} style={sectionSpringStyle}>
-                        {columnData1.length > 0 ? (
-                            <ul className="grid auto-rows-[25rem] gap-y-4">
-                                {columnData1.map((item: Project, index: number): ReactElement<FC> => {
-                                    return (
-                                        <ProjectItem key={`project-item-${index + 1}-column-1`} id={item.id} heading={item.name} img_id={item.panelimg.id}>
-                                            <p className="line-clamp-3 text-center">{item.shortdescription}</p>
-                                        </ProjectItem>
-                                    );
-                                })}
-                            </ul>
-                        ) : null}
-                        {columnData2.length > 0 ? (
-                            <ul className="grid auto-rows-[25rem] gap-y-4 mt-4 sm:mt-10">
-                                {columnData2.map((item: Project, index: number): ReactElement<FC> => {
-                                    return (
-                                        <ProjectItem key={`project-item-${index + 1}-column-2`} id={item.id} heading={item.name} img_id={item.panelimg.id}>
-                                            <p className="line-clamp-3 text-center">{item.shortdescription}</p>
-                                        </ProjectItem>
-                                    );
-                                })}
-                            </ul>
-                        ) : null}
-                        {columnData3.length > 0 ? (
-                             <ul className="grid auto-rows-[25rem] gap-y-4">
-                                {columnData3.map((item: Project, index: number): ReactElement<FC> => {
-                                    return (
-                                        <ProjectItem key={`project-item-${index + 1}-column-3`} id={item.id} heading={item.name} img_id={item.panelimg.id}>
-                                            <p className="line-clamp-3 text-center">{item.shortdescription}</p>
-                                        </ProjectItem>
-                                    );
-                                })}
-                            </ul>
-                        ) : null}
-                        {columnData4.length > 0 ? (
-                            <ul className="grid auto-rows-[25rem] gap-y-4 mt-4 sm:mt-10">
-                                {columnData4.map((item: Project, index: number): ReactElement<FC> => {
-                                    return (
-                                        <ProjectItem key={`project-item-${index + 1}-column-4`} id={item.id} heading={item.name} img_id={item.panelimg.id}>
-                                            <p className="line-clamp-3 text-center">{item.shortdescription}</p>
-                                        </ProjectItem>
-                                    );
-                                })}
-                            </ul>
-                        ) : null}
-                    </animated.div>
-                </div>
-            </section>
-        </Waypoint>
+        <section ref={inViewRef} className="flex flex-col snap-center w-full min-h-landing-panel items-center mt-32 px-6 pb-6 md:px-8 md:pb-8">
+            <div className="flex flex-row w-full pt-20 justify-center md:justify-start">
+                <h1 className="text-6xl font-bold">Projects</h1>
+            </div>
+            <div className="flex flex-row w-full pt-16 justify-center">
+                <animated.div className={gridClasses} style={sectionSpringStyle}>
+                    {columnData1.length > 0 ? (
+                        <ul className="grid auto-rows-[25rem] gap-y-4">
+                            {columnData1.map((item: ProjectCard, index: number): ReactElement<FC> => {
+                                return (
+                                    <ProjectItem key={`project-item-${index + 1}-column-1`} slug={item.slug} heading={item.name} imageUrl={item.imageUrl}>
+                                        <p className="line-clamp-3 text-center">{item.shortDescription}</p>
+                                    </ProjectItem>
+                                );
+                            })}
+                        </ul>
+                    ) : null}
+                    {columnData2.length > 0 ? (
+                        <ul className="grid auto-rows-[25rem] gap-y-4 mt-4 sm:mt-10">
+                            {columnData2.map((item: ProjectCard, index: number): ReactElement<FC> => {
+                                return (
+                                    <ProjectItem key={`project-item-${index + 1}-column-2`} slug={item.slug} heading={item.name} imageUrl={item.imageUrl}>
+                                        <p className="line-clamp-3 text-center">{item.shortDescription}</p>
+                                    </ProjectItem>
+                                );
+                            })}
+                        </ul>
+                    ) : null}
+                    {columnData3.length > 0 ? (
+                         <ul className="grid auto-rows-[25rem] gap-y-4">
+                            {columnData3.map((item: ProjectCard, index: number): ReactElement<FC> => {
+                                return (
+                                    <ProjectItem key={`project-item-${index + 1}-column-3`} slug={item.slug} heading={item.name} imageUrl={item.imageUrl}>
+                                        <p className="line-clamp-3 text-center">{item.shortDescription}</p>
+                                    </ProjectItem>
+                                );
+                            })}
+                        </ul>
+                    ) : null}
+                    {columnData4.length > 0 ? (
+                        <ul className="grid auto-rows-[25rem] gap-y-4 mt-4 sm:mt-10">
+                            {columnData4.map((item: ProjectCard, index: number): ReactElement<FC> => {
+                                return (
+                                    <ProjectItem key={`project-item-${index + 1}-column-4`} slug={item.slug} heading={item.name} imageUrl={item.imageUrl}>
+                                        <p className="line-clamp-3 text-center">{item.shortDescription}</p>
+                                    </ProjectItem>
+                                );
+                            })}
+                        </ul>
+                    ) : null}
+                </animated.div>
+            </div>
+        </section>
     );
 }

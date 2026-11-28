@@ -1,22 +1,25 @@
-import client from './directus';
-import { readSingleton, readItems, readItem } from '@directus/sdk';
-import type Page from './types/page';
-import type { Projects, Project } from './types/projects';
+import { cmsFetch } from './payload';
+import type { PaginatedDocs, Project } from './payload';
 
-export async function fetchProjectPageData(): Promise<Page> {
-    return await client.request(readSingleton('projectpage', {
-        fields: ['*']
-    })) as Page;
+export async function fetchProjects(): Promise<Array<Project>> {
+    const result = await cmsFetch<PaginatedDocs<Project>>('/projects', {
+        sort: 'createdAt',
+        depth: 1,
+        limit: 100
+    });
+
+    return result?.docs ?? [];
 }
 
-export async function fetchProjects(): Promise<Projects> {
-    return await client.request(readItems('projects', {
-        fields: ['*']
-    })) as Projects;
-}
+/** Find a project by slug, falling back to its legacy Directus ID (for old links). */
+export async function fetchProject(slugOrLegacyId: string): Promise<{ project: Project; matchedLegacyId: boolean } | null> {
+    const result = await cmsFetch<PaginatedDocs<Project>>('/projects', {
+        where: { or: [{ slug: { equals: slugOrLegacyId } }, { legacyId: { equals: slugOrLegacyId } }] },
+        depth: 1,
+        limit: 1
+    });
+    const project: Project | undefined = result?.docs[0];
+    if(project == null) return null;
 
-export async function fetchProject(id: string): Promise<Project> {
-    return await client.request(readItem('projects', id, {
-        fields: ['*', 'panelimg.*']
-    })) as Project;
+    return { project, matchedLegacyId: project.slug !== slugOrLegacyId };
 }

@@ -1,9 +1,10 @@
 import { useState, useCallback } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useBannerState } from '../state/banner';
 import classNames from 'classnames';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/pro-regular-svg-icons'
-import type { ReactElement, FC, FormEvent, SyntheticEvent } from 'react';
+import type { ReactElement, FC, SubmitEvent, SyntheticEvent } from 'react';
 
 export interface ContactFormProps {
 	widthClass?: string;
@@ -82,7 +83,7 @@ const initFormDataState: IFormTextState = {
 const initFormServicesData: FormServiceDataType = {value: [], error: null};
 
 function FormFieldInput({value, onChange, disabled, name, id, labelValue, error, containerClassName = 'col-span-2'}: FormFieldProps): ReactElement<FC> {
-	const inputClasses: string = classNames('block w-full rounded-md border-0 px-3.5 py-2 bg-neutral-800 placeholder:text-neutral-400 shadow-sm ring-inset focus:ring-2 focus:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
+	const inputClasses: string = classNames('block w-full rounded-md border-0 px-3.5 py-2 bg-neutral-800 placeholder:text-neutral-400 shadow-xs ring-inset focus:ring-2 focus:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
 		'ring-1 ring-neutral-400': error == null,
 		'ring-2 ring-amber-500': error != null
 	});
@@ -108,7 +109,7 @@ function FormFieldInput({value, onChange, disabled, name, id, labelValue, error,
 }
 
 export default function ContactForm({ widthClass }: ContactFormProps): ReactElement<FC> {
-	const [setMessage, setType, setOpen, bannerType] = useBannerState((state) => [state.setMessage, state.setType, state.setOpen, state.type]);
+	const [setMessage, setType, setOpen, bannerType] = useBannerState(useShallow((state) => [state.setMessage, state.setType, state.setOpen, state.type]));
 	const [formData, setFormData] = useState<IFormTextState>(initFormDataState);
 	const [formServicesData, setFormServicesData] = useState<FormServiceDataType>(initFormServicesData);
 	const [processing, setProcessing] = useState<boolean>(false);
@@ -116,11 +117,11 @@ export default function ContactForm({ widthClass }: ContactFormProps): ReactElem
 		'w-full': widthClass == null || widthClass?.length === 0,
 		[widthClass as string]: widthClass != null && widthClass.length > 0
 	});
-	const budgetClasses: string = classNames('block w-full rounded-md border-0 px-3.5 py-2 shadow-sm ring-inset bg-neutral-800 focus-within:ring-2 focus-within:ring-inset focus-within:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
+	const budgetClasses: string = classNames('block w-full rounded-md border-0 px-3.5 py-2 shadow-xs ring-inset bg-neutral-800 focus-within:ring-2 focus-within:ring-inset focus-within:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
 		'ring-1 ring-neutral-400': formData.budget.error == null,
 		'ring-2 ring-amber-500': formData.budget.error != null
 	});
-	const messageClasses: string = classNames('block w-full resize-none overflow-y-auto overflow-x-hidden h-52 rounded-md border-0 px-3.5 py-2 shadow-sm ring-inset bg-neutral-800 placeholder:text-neutral-400 focus-within:ring-2 focus-within:ring-inset focus-within:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
+	const messageClasses: string = classNames('block w-full resize-none overflow-y-auto overflow-x-hidden h-52 rounded-md border-0 px-3.5 py-2 shadow-xs ring-inset bg-neutral-800 placeholder:text-neutral-400 focus-within:ring-2 focus-within:ring-inset focus-within:ring-dark-red sm:text-sm sm:leading-6 disabled:bg-neutral-600', {
 		'ring-1 ring-neutral-400': formData.message.error == null,
 		'ring-2 ring-amber-500': formData.message.error != null
 	});
@@ -136,7 +137,7 @@ export default function ContactForm({ widthClass }: ContactFormProps): ReactElem
 			return {...state, value: [...state.value, name]};
 		});
 	}, []);
-	const handleSubmit = useCallback(async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+	const handleSubmit = useCallback(async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
 		e.preventDefault();
 		setProcessing(true);
 
@@ -396,7 +397,7 @@ export default function ContactForm({ widthClass }: ContactFormProps): ReactElem
 					<button
 						type="submit"
 						disabled={processing}
-						className="block w-36 rounded-md bg-neutral-200 text-neutral-900 px-3.5 py-2.5 text-center text-sm font-semibold shadow-sm transition-colors duration-300 hover:bg-dark-red hover:text-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-red disabled:bg-dark-red  disabled:text-neutral-200 disabled:opacity-90"
+						className="block w-36 rounded-md bg-neutral-200 text-neutral-900 px-3.5 py-2.5 text-center text-sm font-semibold shadow-xs transition-colors duration-300 hover:bg-dark-red hover:text-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson-red disabled:bg-dark-red  disabled:text-neutral-200 disabled:opacity-90"
 					>
 						{processing ? <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 text-neutral-200"  spinPulse /> : 'Send Message!'}
 					</button>
