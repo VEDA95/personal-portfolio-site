@@ -1,0 +1,14 @@
+services:
+  stefanscorner:
+    image: docker.5f03.net/stefanscorner/site:latest
+    container_name: stefanscorner_site
+    restart: always
+    networks:
+      - core_network_IPSec
+
+    environment:
+      TZ: "America/New_York"
+
+networks:
+  core_network_IPSec:
+    external: true
